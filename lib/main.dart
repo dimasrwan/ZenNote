@@ -24,7 +24,7 @@ void main() async {
 }
 
 class ZenNoteApp extends StatelessWidget {
-  const ZenNoteApp({Key? key}) : super(key: key);
+  const ZenNoteApp({super.key});
 
   @override
   Widget build(BuildContext context) {

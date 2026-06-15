@@ -4,7 +4,7 @@ import '../providers/theme_provider.dart';
 
 /// Halaman untuk pengaturan aplikasi
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({Key? key}) : super(key: key);
+  const SettingsPage({super.key});
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();

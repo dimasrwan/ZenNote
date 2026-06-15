@@ -10,7 +10,7 @@ import '../utils/mood_detector.dart';
 class EditNotePage extends StatefulWidget {
   final Note? note;
 
-  const EditNotePage({Key? key, this.note}) : super(key: key);
+  const EditNotePage({super.key, this.note});
 
   @override
   State<EditNotePage> createState() => _EditNotePageState();
@@ -148,21 +148,26 @@ class _EditNotePageState extends State<EditNotePage> {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final currentMood = MoodDetector.detectMood(_contentController.text);
+    final textColor = MoodDetector.getTextColorForDarkMode(currentMood);
     final backgroundColor = isDarkMode
         ? const Color(0xFF1A1A1A)
         : MoodDetector.getColorFromText(_contentController.text);
 
-    return WillPopScope(
-      onWillPop: () async {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, dynamic result) async {
+        if (didPop) return;
+        
         if (_isModified) {
-          return await showDialog(
+          final shouldPop = await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
               title: const Text('Simpan perubahan?'),
               content: const Text('Anda memiliki perubahan yang belum disimpan.'),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context, false),
+                  onPressed: () => Navigator.pop(context, true),
                   child: const Text('Jangan Simpan'),
                 ),
                 TextButton(
@@ -175,9 +180,15 @@ class _EditNotePageState extends State<EditNotePage> {
               ],
             ),
           ) ?? false;
+          
+          if (shouldPop && context.mounted) {
+            Navigator.pop(context, false);
+          }
+        } else {
+          if (context.mounted) {
+            Navigator.pop(context, false);
+          }
         }
-        Navigator.pop(context, false);
-        return true;
       },
       child: Scaffold(
         backgroundColor: backgroundColor,
@@ -284,13 +295,13 @@ class _EditNotePageState extends State<EditNotePage> {
                             ],
                           ),
                         ),
-                        PopupMenuItem(
+                        const PopupMenuItem(
                           value: 'delete',
                           child: Row(
                             children: [
-                              const Icon(Icons.delete),
-                              const SizedBox(width: 8),
-                              const Text('Hapus'),
+                              Icon(Icons.delete),
+                              SizedBox(width: 8),
+                              Text('Hapus'),
                             ],
                           ),
                         ),
@@ -312,8 +323,7 @@ class _EditNotePageState extends State<EditNotePage> {
                     fontWeight: FontWeight.w600,
                     color: isDarkMode
                         ? const Color(0xFFECEFF1)
-                        : MoodDetector.getTextColorForDarkMode(
-                            MoodDetector.detectMood(_contentController.text)),
+                        : textColor,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Judul catatan...',
@@ -322,9 +332,7 @@ class _EditNotePageState extends State<EditNotePage> {
                       fontWeight: FontWeight.w600,
                       color: isDarkMode
                           ? const Color(0xFF757575)
-                          : MoodDetector.getTextColorForDarkMode(
-                              MoodDetector.detectMood(_contentController.text))
-                          .withOpacity(0.5),
+                          : textColor.withValues(alpha: 0.5),
                     ),
                     border: InputBorder.none,
                     filled: false,

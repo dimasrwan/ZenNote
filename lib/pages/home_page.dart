@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../models/note.dart';
 import '../providers/notes_provider.dart';
-import '../utils/mood_detector.dart';
 import 'edit_note_page.dart';
-import 'archive_page.dart';
-import 'trash_page.dart';
 import 'settings_page.dart';
+import 'widgets/note_card.dart';
 
 /// Halaman utama yang menampilkan daftar catatan
 class HomePage extends StatefulWidget {
-  const HomePage({Key? key}) : super(key: key);
+  const HomePage({super.key});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -144,9 +140,8 @@ class _HomePageState extends State<HomePage> {
                   ),
                 );
                 if (result == true) {
-                  if (mounted) {
-                    context.read<NotesProvider>().loadNotes();
-                  }
+                  if (!context.mounted) return;
+                  context.read<NotesProvider>().loadNotes();
                 }
               },
               tooltip: 'Catatan Baru',
@@ -218,7 +213,7 @@ class _HomePageState extends State<HomePage> {
                           ? Icons.archive_outlined
                           : Icons.delete_outline,
                   size: 64,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -231,7 +226,7 @@ class _HomePageState extends State<HomePage> {
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
-                            .withOpacity(0.5),
+                            .withValues(alpha: 0.5),
                       ),
                 ),
               ],
@@ -243,104 +238,30 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           itemCount: displayNotes.length,
           itemBuilder: (context, index) {
-            return _buildNoteCard(context, displayNotes[index]);
+            final note = displayNotes[index];
+            return NoteCard(
+              note: note,
+              onTap: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => EditNotePage(note: note),
+                  ),
+                );
+                if (result == true) {
+                  if (!context.mounted) return;
+                  context.read<NotesProvider>().loadNotes();
+                  if (_selectedTabIndex == 1) {
+                    context.read<NotesProvider>().loadArchivedNotes();
+                  } else if (_selectedTabIndex == 2) {
+                    context.read<NotesProvider>().loadTrashNotes();
+                  }
+                }
+              },
+            );
           },
         );
       },
-    );
-  }
-
-  /// Build note card
-  Widget _buildNoteCard(BuildContext context, Note note) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor = isDarkMode
-        ? const Color(0xFF2A2A2A)
-        : MoodDetector.getColorFromText(note.content);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EditNotePage(note: note),
-                ),
-              );
-              if (result == true && mounted) {
-                context.read<NotesProvider>().loadNotes();
-                if (_selectedTabIndex == 1) {
-                  context.read<NotesProvider>().loadArchivedNotes();
-                } else if (_selectedTabIndex == 2) {
-                  context.read<NotesProvider>().loadTrashNotes();
-                }
-              }
-            },
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title
-                  Text(
-                    note.title.isEmpty ? 'Catatan Tanpa Judul' : note.title,
-                    style: GoogleFonts.quicksand(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: isDarkMode
-                          ? const Color(0xFFECEFF1)
-                          : MoodDetector.getTextColorForDarkMode(
-                              MoodDetector.detectMood(note.content)),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Content preview
-                  Text(
-                    note.content.isEmpty ? 'Tidak ada konten' : note.content,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: isDarkMode
-                              ? const Color(0xFFB0BEC5)
-                              : const Color(0xFF666666),
-                        ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Timestamp
-                  Text(
-                    DateFormat('dd MMM yyyy, HH:mm').format(note.updatedAt),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: isDarkMode
-                              ? const Color(0xFF78909C)
-                              : const Color(0xFF95A5A6),
-                          fontSize: 11,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
